@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>网络版 用户管理</title>
+  <style>
+    body{font:16px "Microsoft YaHei","PingFang SC","Noto Sans SC",sans-serif;max-width:1100px;margin:32px auto;padding:0 20px;color:#464C58;background:#EAEFF4}
+    h1,h2{color:#283C55}
+    h2{margin:0 0 14px;font-size:18px}
+    nav{display:flex;gap:16px;margin-bottom:20px}
+    a{color:#146BA5}
+    section,fieldset{box-sizing:border-box;margin:0 0 16px;padding:16px;border:1px solid #D5DEE8;border-radius:8px;background:#fff}
+    fieldset{display:flex;flex-wrap:wrap;align-items:end;gap:12px}
+    legend{color:#283C55;font-weight:700}
+    label{display:grid;gap:5px}
+    input,select,button{box-sizing:border-box;min-height:38px;padding:6px 10px;border:1px solid #B6C6D6;border-radius:6px;font:inherit;color:inherit;background:#fff}
+    button{color:#fff;background:#146BA5;border-color:#146BA5;cursor:pointer}
+    button:disabled{opacity:.6;cursor:default}
+    button.secondary{color:#146BA5;background:#fff;border-color:#B6C6D6}
+    button.danger{color:#A63130;background:#fff;border-color:#D9AFAD}
+    .table-scroll{overflow-x:auto}
+    .actions{display:flex;align-items:center;flex-wrap:wrap;gap:6px;min-width:180px}
+    table{width:100%;border-collapse:collapse}
+    th,td{text-align:left;padding:9px 8px;border-bottom:1px solid #EAEFF4;overflow-wrap:anywhere}
+    tbody tr:last-child td{border-bottom:none}
+    #status{min-height:1.4em;margin:0 0 14px}
+  /* Responsive independent account, audit and task pages. */
+html{box-sizing:border-box}*,*::before,*::after{box-sizing:inherit}
+body{overflow-wrap:anywhere}
+nav,header,fieldset,.actions{flex-wrap:wrap;min-width:0;gap:10px}
+input,select,textarea{max-width:100%;min-width:0}
+.table-scroll,.responsive-table-scroll{width:100%;max-width:100%;overflow:auto;max-height:70dvh;overscroll-behavior:contain}
+.responsive-table-scroll table{min-width:560px}
+dialog{max-width:calc(100vw - 24px);max-height:90dvh;overflow:auto}
+@media(max-width:600px){body{padding:16px 12px}fieldset>label{width:100%}h1{font-size:24px}nav{display:flex}}
+</style>
+</head>
+<body>
+  <h1>用户管理</h1>
+  <nav><a href="/">返回工作台</a><a href="/roles">权限配置</a></nav>
+  <p id="status" role="status"></p>
+  <section aria-labelledby="applications-heading">
+    <h2 id="applications-heading">账号申请</h2>
+    <p id="empty-applications" hidden>暂无账号申请</p>
+    <div class="table-scroll" id="application-table" hidden>
+      <table>
+        <thead><tr><th scope="col">用户名</th><th scope="col">申请原因</th><th scope="col">状态</th><th scope="col">操作</th></tr></thead>
+        <tbody id="application-list"></tbody>
+      </table>
+    </div>
+  </section>
+  <section aria-labelledby="accounts-heading">
+    <h2 id="accounts-heading">用户账号</h2>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th scope="col">用户名</th><th scope="col">申请原因</th><th scope="col">角色组</th><th scope="col">账号状态</th><th scope="col">密码状态</th><th scope="col">最后登录时间（北京时间）</th><th scope="col">操作</th></tr></thead>
+        <tbody id="account-list"></tbody>
+      </table>
+    </div>
+  </section>
+  <form id="password-form" method="post" action="/roles/account-password">
+    <fieldset>
+      <legend>设置或重置密码</legend>
+      <label>用户名 <select name="account" required><option value="">选择账号</option></select></label>
+      <label>新密码 <input name="password" type="password" minlength="12" maxlength="128" autocomplete="new-password" required></label>
+      <button type="submit">保存密码</button>
+    </fieldset>
+  </form>
+  <script type="application/json" id="accounts-data">__USER_ACCOUNTS__</script>
+  <script>
+    const {accounts, applications, groups} = JSON.parse(document.getElementById('accounts-data').textContent);
+    const list = document.getElementById('account-list');
+    const form = document.getElementById('password-form');
+    const fieldset = form.querySelector('fieldset');
+    const {account, password} = form.elements;
+    const status = document.getElementById('status');
+    const passwordStates = new Map();
+    const applicationList = document.getElementById('application-list');
+    const applicationLabels = {pending: '待处理', approved: '待匹配角色组', ignored: '已忽略', rejected: '已拒绝'};
+    document.getElementById('application-table').hidden = applications.length === 0;
+    document.getElementById('empty-applications').hidden = applications.length !== 0;
+
+    async function submit(path, data) {
+      const response = await fetch(path, {
+        method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data)
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || '操作失败');
+    }
+
+    function addAction(container, label, action, user, options = {}) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = label;
+      button.className = options.style || 'secondary';
+      button.onclick = async () => {
+        const group = options.group?.value;
+        if (options.group && !group) {
+          options.group.reportValidity();
+          return;
+        }
+        if (action === 'delete' && !confirm('确认删除账号「' + user.username + '」？')) return;
+        const controls = container.querySelectorAll('button, select');
+        controls.forEach(control => { control.disabled = true; });
+        status.textContent = '';
+        try {
+          await submit('/roles/users/action', {action, username: user.username, id: user.id, group});
+          location.reload();
+        } catch (error) {
+          status.textContent = error.message;
+          controls.forEach(control => { control.disabled = false; });
+        }
+      };
+      container.append(button);
+    }
+
+    function addGroupPicker(container, user) {
+      const group = document.createElement('select');
+      group.required = true;
+      group.setAttribute('aria-label', user.username + ' 的角色组');
+      group.add(new Option('选择角色组', ''));
+      for (const [key, label] of Object.entries(groups)) group.add(new Option(label, key));
+      if (Object.hasOwn(groups, user.group)) group.value = user.group;
+      container.append(group);
+      return group;
+    }
+
+    const applicationOrder = Object.keys(applicationLabels);
+    applications.sort((a, b) => applicationOrder.indexOf(a.status) - applicationOrder.indexOf(b.status));
+    for (const application of applications) {
+      const row = applicationList.insertRow();
+      row.insertCell().textContent = application.username;
+      row.insertCell().textContent = application.identity;
+      row.insertCell().textContent = applicationLabels[application.status];
+      const actions = document.createElement('div');
+      actions.className = 'actions';
+      row.insertCell().append(actions);
+      if (application.status === 'approved') {
+        const group = addGroupPicker(actions, application);
+        addAction(actions, '匹配并开通', 'match', application, {group});
+      } else if (application.status === 'pending' || application.status === 'ignored') {
+        addAction(actions, '批准', 'approve', application);
+        addAction(actions, '拒绝', 'reject', application, {style: 'danger'});
+        if (application.status === 'pending') addAction(actions, '忽略', 'ignore', application);
+      }
+    }
+
+    for (const user of accounts) {
+      const row = list.insertRow();
+      row.insertCell().textContent = user.username;
+      row.insertCell().textContent = user.identity || '—';
+      row.insertCell().textContent = user.groupLabel;
+      row.insertCell().textContent = user.locked ? '已锁定' : '正常';
+      const state = row.insertCell();
+      state.textContent = user.passwordConfigured ? '已设置' : '未设置';
+      account.add(new Option(user.username, user.username));
+      passwordStates.set(user.username, state);
+      row.insertCell().textContent = user.lastLoginAt ?? '—';
+      const cell = row.insertCell();
+      if (!user.protected) {
+        const actions = document.createElement('div');
+        actions.className = 'actions';
+        cell.append(actions);
+        const group = addGroupPicker(actions, user);
+        addAction(actions, '保存角色组', 'bind', user, {group});
+        addAction(actions, user.locked ? '解锁' : '锁定', user.locked ? 'unlock' : 'lock', user);
+        addAction(actions, '删除', 'delete', user, {style: 'danger'});
+      }
+    }
+
+    form.onsubmit = async event => {
+      event.preventDefault();
+      const username = account.value;
+      fieldset.disabled = true;
+      status.textContent = '';
+      try {
+        await submit('/roles/account-password', {account: username, password: password.value});
+        password.value = '';
+        passwordStates.get(username).textContent = '已设置';
+        status.textContent = username + ' 的密码已保存，旧会话已失效。';
+      } catch (error) {
+        status.textContent = error.message;
+      } finally {
+        fieldset.disabled = false;
+      }
+    };
+  </script>
+</body>
+</html>

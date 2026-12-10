@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>网络版 登录</title>
+<style>
+:root{--g:#2FA3EE;--i:#464C58;--m:#66727F;--bg:#EAEFF4;--l:#D5DEE8;--r:#CE6633}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--i);font:15px "Microsoft YaHei","PingFang SC","Noto Sans SC","Helvetica Neue",Arial,sans-serif}
+h1{margin:0 0 18px;font-size:22px;color:#283C55}
+form{width:min(380px,92vw);background:#fff;border:1px solid var(--l);border-radius:12px;padding:28px 24px;box-shadow:0 10px 28px rgba(40,60,85,.08)}
+label{display:grid;gap:8px;margin:0 0 14px;font-weight:600;color:#464C58}
+input{padding:11px 12px;border:1px solid var(--l);border-radius:8px;font:inherit;color:var(--i)}
+button{width:100%;margin-top:6px;border:0;border-radius:8px;padding:12px 16px;background:var(--g);color:#fff;font:inherit;font-weight:700;cursor:pointer}
+button:hover{filter:brightness(1.05)}
+#status{margin-top:14px;color:var(--r);min-height:1.4em;text-align:center}
+dialog{padding:0;border:0;border-radius:12px;color:inherit;background:transparent}
+dialog::backdrop{background:#283C5566}
+button.secondary{color:#146BA5;background:#F2F6FA}
+#application-status{color:var(--r)}
+[hidden]{display:none!important}
+</style>
+<h1>网络版 登录</h1>
+<form id="login" method="post" action="/roles/login">
+<label>用户名 <input name="username" autocomplete="username" required></label>
+<label id="password-field">密码 <input type="password" name="password" autocomplete="current-password" maxlength="128" required></label>
+<button type="submit">登录</button>
+<button type="button" class="secondary" id="local-admin-login">主机管理员免密进入</button>
+<button type="button" class="secondary" id="open-application">申请账号</button>
+</form>
+<form id="setup" hidden method="post" action="/roles/admin-password">
+<p>管理员尚未设置密码。请先在本机设置初始密码，设置完成后使用该密码登录。</p>
+<label>初始密码 <input name="password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required></label>
+<button type="submit">设置密码</button>
+</form>
+<p id="status" role="status"></p>
+<dialog id="application" aria-labelledby="application-title">
+  <form id="apply-form" method="post" action="/roles/apply">
+    <h1 id="application-title">申请账号</h1>
+    <label>工号 <input name="username" autocomplete="username" inputmode="numeric" pattern="[1-9][0-9]{0,39}" maxlength="40" required></label>
+    <label>密码 <input name="password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required></label>
+    <label>申请原因 <input name="identity" maxlength="80" required></label>
+    <p id="application-status" role="status"></p>
+    <button type="submit">提交申请</button>
+    <button type="button" class="secondary" id="close-application">取消</button>
+  </form>
+</dialog>
+<script>
+const form = document.querySelector('#login');
+const setup = document.querySelector('#setup');
+const dialog = document.querySelector('#application');
+const applyForm = document.querySelector('#apply-form');
+const status = document.querySelector('#status');
+const applicationStatus = document.querySelector('#application-status');
+document.querySelector('#open-application').onclick = () => dialog.showModal();
+document.querySelector('#close-application').onclick = () => dialog.close();
+dialog.addEventListener('close', () => {
+  applyForm.reset();
+  applicationStatus.textContent = '';
+});
+applyForm.onsubmit = async event => {
+  event.preventDefault();
+  applicationStatus.textContent = '';
+  const submit = event.submitter;
+  submit.disabled = true;
+  try {
+    const response = await fetch('/roles/apply', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(Object.fromEntries(new FormData(applyForm)))
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || '申请提交失败');
+    dialog.close();
+    status.textContent = '已收到申请请求。如需查询处理进度，请联系管理员。';
+  } catch (error) {
+    applicationStatus.textContent = error.message;
+  } finally {
+    submit.disabled = false;
+  }
+};
+fetch('/roles/admin-password').then(async response => {
+  if (!response.ok) return;
+  const state = await response.json();
+  if (state.configured === false) {
+    form.hidden = true;
+    setup.hidden = false;
+  }
+});
+setup.onsubmit = async event => {
+  event.preventDefault();
+  status.textContent = '';
+  const submit = event.submitter;
+  submit.disabled = true;
+  try {
+    const response = await fetch('/roles/admin-password', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({password: setup.elements.password.value})
+    });
+    if (!response.ok) throw new Error((await response.json()).error || '设置失败');
+    setup.hidden = true;
+    form.hidden = false;
+    form.elements.username.value = 'admin';
+    setup.reset();
+    status.textContent = '管理员密码已设置，请登录。';
+  } catch (error) {
+    status.textContent = error.message;
+  } finally {
+    submit.disabled = false;
+  }
+};
+document.querySelector('#local-admin-login').onclick = () => {
+  const f = document.createElement('form');
+  f.method = 'POST';
+  f.action = '/roles/local-admin';
+  document.body.appendChild(f);
+  f.submit();
+};
+form.elements.username.addEventListener('input', () => {
+  form.elements.password.required = form.elements.username.value.trim() !== 'admin';
+});
+form.onsubmit = async event => {
+  event.preventDefault();
+  status.textContent = '';
+  try {
+    const response = await fetch('/roles/login', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({...Object.fromEntries(new FormData(form)), username: form.elements.username.value.trim()})
+    });
+    if (response.ok) location.replace(new URLSearchParams(location.search).get('next') === 'epc-h5' ? '/epc-h5/' : '/');
+    else status.textContent = (await response.json()).error || '登录失败';
+  } catch {
+    status.textContent = '登录请求失败，请重试';
+  }
+};
+</script></html>

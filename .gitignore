@@ -1,0 +1,6 @@
+/target/
+/config/
+/run/
+/data/
+*.log
+/.java-version-revision

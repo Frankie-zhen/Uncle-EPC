@@ -1,0 +1,76 @@
+.epc-cart-add {
+  justify-self: start;
+  border: 1px solid #92b4d2;
+  border-radius: 6px;
+  background: #f3f8fd;
+  color: #194667;
+  padding: .4rem .6rem;
+  font-size: .8rem;
+  cursor: pointer;
+}
+.epc-cart-heading { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem; }
+.epc-cart-card { display: flex; gap: .35rem; min-width: 0; align-items: flex-start; }
+.epc-cart-card > button:first-child { flex: 1; min-width: 0; }
+.epc-cart-add[data-cart-sku] {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  min-width: 2rem;
+  min-height: 2rem;
+  padding: .15rem;
+  vertical-align: middle;
+  font-size: 1rem;
+}
+@media (pointer: coarse) {
+  .epc-cart-add[data-cart-sku] { min-width: 2.75rem; min-height: 2.75rem; }
+}
+.epc-cart-card > button:first-child { width: 100%; }
+.epc-cart-feedback { color: #194667; font-size: .85rem; }
+.epc-cart-feedback:empty { margin: 0; }
+.epc-cart-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  box-sizing: border-box;
+  width: min(42rem, calc(100% - 1.5rem));
+  max-height: 85dvh;
+  padding: 1rem;
+  overflow: auto;
+  border: 1px solid #a8bacb;
+  border-radius: 12px;
+  color: #20374b;
+  background: #fff;
+}
+.epc-cart-dialog::backdrop { background: #17283b99; }
+.epc-cart-dialog h2, .epc-cart-dialog p { margin: .4rem 0; }
+.epc-cart-toolbar, .epc-cart-quantity {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+.epc-cart-toolbar { justify-content: space-between; }
+.epc-cart-items { margin: .65rem 0; }
+.epc-cart-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .5rem;
+  padding: .65rem 0;
+  border-bottom: 1px solid #dbe4ed;
+  overflow-wrap: anywhere;
+}
+.epc-cart-dialog button {
+  min-height: 2.25rem;
+  border: 1px solid #92b4d2;
+  border-radius: 6px;
+  background: #f3f8fd;
+  color: #194667;
+  padding: .35rem .65rem;
+  cursor: pointer;
+}
+.epc-cart-dialog button:disabled { opacity: .5; cursor: default; }
+.epc-cart-dialog [data-action="copy"] { background: #194667; color: white; }
+.epc-cart-quantity input { box-sizing: border-box; width: 4.5rem; text-align: center; }
+.epc-cart-dialog textarea { box-sizing: border-box; width: 100%; min-height: 6rem; }

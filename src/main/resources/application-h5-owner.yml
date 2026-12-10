@@ -1,0 +1,2 @@
+server:
+  port: ${PLANNING_JAVA_H5_OWNER_PORT:8126}

@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>网络版 角色权限</title>
+<style>
+body{font:16px system-ui,sans-serif;max-width:980px;margin:32px auto;padding:0 20px;color:#18273a}
+header,fieldset{margin:16px 0}button,select{font:inherit;padding:5px 10px}
+fieldset{border:1px solid #cad5e0;border-radius:8px}legend{font-weight:700}
+.row{display:grid;grid-template-columns:minmax(180px,1.4fr) repeat(2,90px);gap:8px;padding:5px;align-items:center}
+.tab{padding-left:24px;color:#46586b}
+.note{background:#f4f7fb;border:1px solid #d7e0ea;border-radius:8px;padding:12px 14px;line-height:1.5}
+.actions-row{display:flex;flex-wrap:wrap;gap:10px 16px;padding:4px 0 10px 24px;color:#46586b}
+.stage{display:inline-block;font-size:12px;padding:1px 6px;border-radius:4px;margin-right:6px}
+.stage-query{background:#e8eef7;color:#245}
+.stage-maintain{background:#eef6e8;color:#2a5}
+.stage-approve{background:#f8eee6;color:#8a3b00}
+/* Responsive independent account, audit and task pages. */
+html{box-sizing:border-box}*,*::before,*::after{box-sizing:inherit}
+body{overflow-wrap:anywhere}
+nav,header,fieldset,.actions{flex-wrap:wrap;min-width:0;gap:10px}
+input,select,textarea{max-width:100%;min-width:0}
+.table-scroll,.responsive-table-scroll{width:100%;max-width:100%;overflow:auto;max-height:70dvh;overscroll-behavior:contain}
+.responsive-table-scroll table{min-width:560px}
+dialog{max-width:calc(100vw - 24px);max-height:90dvh;overflow:auto}
+@media(max-width:600px){body{padding:16px 12px}fieldset>label{width:100%}h1{font-size:24px}nav{display:flex}}
+</style>
+<h1>网络版 内容权限配置</h1>
+<p id="message" role="status"></p>
+<header><a href="/">打开工作台</a> <a id="manage-users" href="/roles/users" hidden>用户管理</a> <a id="login-log" href="/roles/login-log" hidden>登录日志</a> <a id="operation-log" href="/roles/operation-log" hidden>操作日志</a> <button id="return" hidden>返回本机管理</button></header>
+<section id="editor" hidden>
+  <div class="note">
+    <b>业务流口径</b>：查询 / 维护 / 审批 分开配置。<br>
+    页面「读取/写入」控制可见与维护；展开「操作权限」可单独开关确认、审批、运行、导入等。
+  </div>
+  <label>角色组 <select id="role"></select></label>
+  <button id="create">新建空组</button>
+  <button id="copy">复制业务组</button>
+  <button id="rename">重命名</button>
+  <button id="active">停用</button>
+  <button id="save">保存权限</button>
+  <button id="preview">以该角色预览</button>
+  <p>
+    <span class="stage stage-query">只读</span>查看、导出和下载
+    <span class="stage stage-maintain">直接写入</span>保存、导入及生成业务记录
+    <span class="stage stage-approve">审批或发布</span>处理已提交的业务记录
+  </p>
+  <div id="tree"></div>
+</section>
+<script>
+const byId = id => document.getElementById(id);
+const message = byId('message');
+const role = byId('role');
+let config, draft;
+const expandedOperations = new Set();
+const show = error => { message.textContent = error.message; };
+async function request(path, data) {
+  const response = await fetch('/roles/' + path, data === undefined ? {} : {
+    method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data)
+  });
+  const result = response.status === 204 ? {} : await response.json();
+  if (!response.ok) throw new Error(result.error);
+  return result;
+}
+function row(label, keys, indent) {
+  const element = document.createElement('div');
+  element.className = 'row' + (indent ? ' tab' : '');
+  const name = document.createElement('span');
+  name.textContent = label;
+  element.append(name);
+  for (const operation of ['read', 'write']) {
+    const field = document.createElement('label');
+    const input = document.createElement('input');
+    input.type = 'checkbox';
+    const count = keys.filter(key => draft[key]?.includes(operation)).length;
+    input.checked = count === keys.length;
+    input.indeterminate = count > 0 && count < keys.length;
+    input.onchange = () => {
+      for (const key of keys) {
+        const permissions = draft[key] || [];
+        draft[key] = operation === 'write'
+          ? (input.checked ? ['read', 'write'] : permissions.filter(item => item === 'read'))
+          : (input.checked ? (permissions.length ? permissions : ['read']) : []);
+      }
+      render();
+    };
+    field.append(input, operation === 'read' ? '读取' : '写入');
+    element.append(field);
+  }
+  return element;
+}
+function actions(node, page = node) {
+  const operations = Object.entries(node.operations || {});
+  if (!operations.length) return document.createDocumentFragment();
+  const detail = document.createElement('details');
+  const summary = document.createElement('summary');
+  summary.textContent = node.label + ' · 可配置操作';
+  detail.append(summary);
+  detail.open = expandedOperations.has(node.key);
+  detail.ontoggle = () => {
+    if (detail.open) expandedOperations.add(node.key);
+    else expandedOperations.delete(node.key);
+  };
+  const row = document.createElement('div');
+  row.className = 'actions-row';
+  for (const [action, label] of operations) {
+    const key = node.key + '::' + action;
+    const item = document.createElement('label');
+    const box = document.createElement('input');
+    box.type = 'checkbox';
+    const stage = action === 'approve' ? '审批或发布' : action === 'export' ? '只读'
+      : '直接写入';
+    const stageClass = action === 'approve' ? 'stage-approve' : action === 'export' ? 'stage-query' : 'stage-maintain';
+    const permission = action === 'export' ? 'read' : 'write';
+    const available = [page, node].every(entry => draft[entry.key]?.includes(permission));
+    const parentAllowed = page === node || (draft[page.key + '::' + action] || ['write']).includes('write');
+    box.disabled = !available || !parentAllowed;
+    box.checked = !box.disabled && (draft[key] || ['write']).includes('write');
+    box.onchange = () => {
+      if (box.checked) draft[key] = ['read', 'write'];
+      else draft[key] = [];
+      render();
+    };
+    const badge = document.createElement('span');
+    badge.className = 'stage ' + stageClass;
+    badge.textContent = stage;
+    item.append(box, badge, label);
+    row.append(item);
+  }
+  detail.append(row);
+  return detail;
+}
+function render() {
+  const tree = byId('tree');
+  tree.replaceChildren();
+  const system = config.system.includes(role.value);
+  const builtin = config.builtIn.includes(role.value);
+  const active = config.groups[role.value].active;
+  const policyLocked = role.value === 'admin'
+    || (role.value === 'superuser' && !config.canEditAdminWorkbench);
+  byId('save').disabled = policyLocked;
+  byId('copy').disabled = system;
+  byId('preview').disabled = system || !active;
+  byId('rename').disabled = builtin;
+  byId('active').disabled = builtin;
+  byId('active').textContent = active ? '停用' : '启用';
+  tree.append(renderWorkbenchOptions());
+  if (!system && (!(role.value in config.content) || !Object.keys(config.content[role.value] || {}).length)) {
+    const tip = document.createElement('p');
+    tip.className = 'note';
+    tip.textContent = '该角色尚无内容策略，可按页面和书签选择读取、写入及具体操作。';
+    tree.append(tip);
+  }
+  for (const group of config.catalog) {
+    const section = document.createElement('fieldset');
+    const legend = document.createElement('legend');
+    legend.textContent = group.label;
+    section.append(legend);
+    const keys = group.pages.flatMap(page => [page.key, ...page.tabs.map(tab => tab.key)]);
+    if (keys.length > 1) section.append(row('整个目录', keys));
+    for (const page of group.pages) {
+      section.append(row(page.label, [page.key]));
+      section.append(actions(page));
+      for (const tab of page.tabs) {
+        section.append(row(tab.label, [tab.key], true), actions(tab, page));
+      }
+    }
+    section.disabled = policyLocked;
+    if (role.value === 'admin') {
+      for (const input of section.querySelectorAll('input[type="checkbox"]')) {
+        input.checked = true;
+        input.indeterminate = false;
+      }
+    }
+    tree.append(section);
+  }
+}
+function renderWorkbenchOptions() {
+  const fieldset = document.createElement('fieldset');
+  const legend = document.createElement('legend');
+  legend.textContent = '工作台';
+  fieldset.append(legend);
+  const options = config.workbenchOptions;
+  const selected = new Set(config.workbenchModules[role.value] ?? (role.value === 'admin' ? Object.keys(options) : []));
+  const processes = document.createElement('fieldset');
+  const processTitle = document.createElement('legend');
+  processTitle.textContent = '待处理流程';
+  processes.append(processTitle);
+  fieldset.append(processes);
+  const order = [
+    ...Object.keys(options).filter(key => key.startsWith('process_')),
+    'overview', 'versions', 'basic_data', 'technical',
+  ];
+  for (const key of order) {
+    const label = document.createElement('label');
+    const input = document.createElement('input');
+    input.type = 'checkbox';
+    input.value = key;
+    input.checked = selected.has(key);
+    label.append(input, options[key]);
+    const row = document.createElement('div');
+    row.append(label);
+    (key.startsWith('process_') ? processes : fieldset).append(row);
+  }
+  const save = document.createElement('button');
+  save.type = 'button';
+  save.textContent = '保存工作台模块';
+  save.onclick = async () => {
+    const group = role.value;
+    const modules = [...fieldset.querySelectorAll('input:checked')].map(input => input.value);
+    save.disabled = true;
+    try {
+      config = await request('config', {action: 'workbench-modules', role: group, modules});
+      message.textContent = '工作台模块已保存';
+    } catch (error) { show(error); }
+    finally { save.disabled = false; }
+  };
+  fieldset.append(save);
+  fieldset.disabled = ['admin', 'superuser'].includes(role.value) && !config.canEditAdminWorkbench;
+  return fieldset;
+}
+role.onchange = () => {
+  draft = structuredClone(config.content[role.value] || {});
+  render();
+};
+byId('save').onclick = async () => {
+  try {
+    config = await request('config', {role: role.value, policy: draft});
+    message.textContent = '权限已保存';
+  } catch (error) { show(error); }
+};
+byId('preview').onclick = async () => {
+  try {
+    await request('preview', {role: role.value});
+    location.href = '/';
+  } catch (error) { show(error); }
+};
+byId('return').onclick = () => { location.href = '/roles/sign-in'; };
+function selectGroup(key) {
+  role.replaceChildren();
+  for (const [id, group] of Object.entries(config.groups)) {
+    role.add(new Option(group.label + (group.active ? '' : '（已停用）'), id));
+  }
+  role.value = key;
+  role.onchange();
+}
+async function change(data, selected = role.value) {
+  try {
+    config = await request('config', data);
+    selectGroup(selected);
+    message.textContent = '已保存';
+  } catch (error) { show(error); }
+}
+function add(source) {
+  const key = prompt('请输入英文组标识');
+  if (!key) return;
+  const label = prompt('请输入权限组显示名称');
+  if (label) change({action: 'create', role: key.trim(), label, source}, key.trim());
+}
+byId('create').onclick = () => add('');
+byId('copy').onclick = () => add(role.value);
+byId('rename').onclick = () => {
+  const label = prompt('请输入新组名', config.groups[role.value].label);
+  if (label) change({action: 'rename', role: role.value, label});
+};
+byId('active').onclick = () => change({
+  action: 'active', role: role.value, active: !config.groups[role.value].active
+});
+(async () => {
+  const user = await request('me');
+  byId('manage-users').hidden = !user.manageUsers;
+  byId('login-log').hidden = !user.viewPersonnelLogs;
+  byId('operation-log').hidden = !user.viewPersonnelLogs;
+  if (!user.manageConfig) {
+    message.textContent = '正在预览 ' + user.role;
+    if (user.preview) {
+      const button = byId('return');
+      button.hidden = false;
+      button.textContent = '结束预览';
+      button.onclick = async () => {
+        try {
+          await request('end-preview', {});
+          location.reload();
+        } catch (error) { show(error); }
+      };
+    }
+    return;
+  }
+  config = await request('config');
+  selectGroup('planning');
+  byId('editor').hidden = false;
+})().catch(error => {
+  show(error);
+  byId('return').hidden = false;
+});
+</script>
+</html>

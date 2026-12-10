@@ -1,0 +1,267 @@
+{
+  "catalog": [
+    {
+      "label": "EPC",
+      "pages": [
+        {
+          "key": "epc-directory",
+          "label": "结构维护",
+          "tabs": [
+            {
+              "key": "#directory-tab-visual",
+              "label": "可视化调整",
+              "operations": {
+                "write": "保存目录结构"
+              }
+            },
+            {
+              "key": "#directory-tab-batch",
+              "label": "批量操作",
+              "operations": {
+                "write": "保存批量目录调整"
+              }
+            },
+            {
+              "key": "#directory-tab-excel",
+              "label": "批量上传维护",
+              "operations": {
+                "write": "保存上传的目录结构",
+                "import": "解析目录上传文件"
+              }
+            }
+          ],
+          "operations": {
+            "write": "下级书签：保存目录结构、保存批量目录调整、保存上传的目录结构",
+            "import": "下级书签：解析目录上传文件"
+          }
+        },
+        {
+          "key": "epc-images",
+          "label": "图片维护",
+          "tabs": [
+            {
+              "key": "#image-tab-new",
+              "label": "新增维护",
+              "operations": {
+                "write": "新增或替换 EPC 图片",
+                "import": "导入 Excel 图片"
+              }
+            },
+            {
+              "key": "#image-tab-query",
+              "label": "查询修改",
+              "operations": {
+                "write": "保存图片查询页的修改"
+              }
+            }
+          ],
+          "operations": {
+            "write": "下级书签：新增或替换 EPC 图片、保存图片查询页的修改",
+            "import": "下级书签：导入 Excel 图片"
+          }
+        },
+        {
+          "key": "epc-faults",
+          "label": "故障代码维护",
+          "tabs": [
+            {
+              "key": "#fault-index-tab",
+              "label": "故障索引",
+              "operations": {}
+            },
+            {
+              "key": "#fault-new-tab",
+              "label": "新增故障记录",
+              "operations": {
+                "write": "新增故障记录",
+                "import": "导入故障记录"
+              }
+            },
+            {
+              "key": "#fault-edit-tab",
+              "label": "修改与删除",
+              "operations": {
+                "write": "保存故障修改",
+                "delete": "删除故障记录"
+              }
+            }
+          ],
+          "operations": {
+            "write": "下级书签：新增故障记录、保存故障修改",
+            "import": "下级书签：导入故障记录",
+            "delete": "下级书签：删除故障记录"
+          }
+        },
+        {
+          "key": "epc-tn",
+          "label": "技术通告维护",
+          "tabs": [],
+          "operations": {
+            "write": "新增或替换 TN PDF",
+            "delete": "删除技术通告"
+          }
+        },
+        {
+          "key": "epc-manual",
+          "label": "电子备件手册",
+          "tabs": [],
+          "operations": {}
+        }
+      ]
+    }
+  ],
+  "owners": {
+    "#directory-tab-visual": "epc-directory",
+    "#directory-tab-batch": "epc-directory",
+    "#directory-tab-excel": "epc-directory",
+    "#image-tab-new": "epc-images",
+    "#image-tab-query": "epc-images",
+    "#fault-index-tab": "epc-faults",
+    "#fault-new-tab": "epc-faults",
+    "#fault-edit-tab": "epc-faults"
+  },
+  "nodes": [
+    "#directory-tab-batch",
+    "#directory-tab-excel",
+    "#directory-tab-visual",
+    "#fault-edit-tab",
+    "#fault-index-tab",
+    "#fault-new-tab",
+    "#image-tab-new",
+    "#image-tab-query",
+    "epc-directory",
+    "epc-faults",
+    "epc-images",
+    "epc-manual",
+    "epc-tn"
+  ],
+  "keys": [
+    "#directory-tab-batch",
+    "#directory-tab-batch::approve",
+    "#directory-tab-batch::backup",
+    "#directory-tab-batch::confirm",
+    "#directory-tab-batch::delete",
+    "#directory-tab-batch::export",
+    "#directory-tab-batch::import",
+    "#directory-tab-batch::run",
+    "#directory-tab-batch::write",
+    "#directory-tab-excel",
+    "#directory-tab-excel::approve",
+    "#directory-tab-excel::backup",
+    "#directory-tab-excel::confirm",
+    "#directory-tab-excel::delete",
+    "#directory-tab-excel::export",
+    "#directory-tab-excel::import",
+    "#directory-tab-excel::run",
+    "#directory-tab-excel::write",
+    "#directory-tab-visual",
+    "#directory-tab-visual::approve",
+    "#directory-tab-visual::backup",
+    "#directory-tab-visual::confirm",
+    "#directory-tab-visual::delete",
+    "#directory-tab-visual::export",
+    "#directory-tab-visual::import",
+    "#directory-tab-visual::run",
+    "#directory-tab-visual::write",
+    "#fault-edit-tab",
+    "#fault-edit-tab::approve",
+    "#fault-edit-tab::backup",
+    "#fault-edit-tab::confirm",
+    "#fault-edit-tab::delete",
+    "#fault-edit-tab::export",
+    "#fault-edit-tab::import",
+    "#fault-edit-tab::run",
+    "#fault-edit-tab::write",
+    "#fault-index-tab",
+    "#fault-index-tab::approve",
+    "#fault-index-tab::backup",
+    "#fault-index-tab::confirm",
+    "#fault-index-tab::delete",
+    "#fault-index-tab::export",
+    "#fault-index-tab::import",
+    "#fault-index-tab::run",
+    "#fault-index-tab::write",
+    "#fault-new-tab",
+    "#fault-new-tab::approve",
+    "#fault-new-tab::backup",
+    "#fault-new-tab::confirm",
+    "#fault-new-tab::delete",
+    "#fault-new-tab::export",
+    "#fault-new-tab::import",
+    "#fault-new-tab::run",
+    "#fault-new-tab::write",
+    "#image-tab-new",
+    "#image-tab-new::approve",
+    "#image-tab-new::backup",
+    "#image-tab-new::confirm",
+    "#image-tab-new::delete",
+    "#image-tab-new::export",
+    "#image-tab-new::import",
+    "#image-tab-new::run",
+    "#image-tab-new::write",
+    "#image-tab-query",
+    "#image-tab-query::approve",
+    "#image-tab-query::backup",
+    "#image-tab-query::confirm",
+    "#image-tab-query::delete",
+    "#image-tab-query::export",
+    "#image-tab-query::import",
+    "#image-tab-query::run",
+    "#image-tab-query::write",
+    "epc-directory",
+    "epc-directory::approve",
+    "epc-directory::backup",
+    "epc-directory::confirm",
+    "epc-directory::delete",
+    "epc-directory::export",
+    "epc-directory::import",
+    "epc-directory::run",
+    "epc-directory::write",
+    "epc-faults",
+    "epc-faults::approve",
+    "epc-faults::backup",
+    "epc-faults::confirm",
+    "epc-faults::delete",
+    "epc-faults::export",
+    "epc-faults::import",
+    "epc-faults::run",
+    "epc-faults::write",
+    "epc-images",
+    "epc-images::approve",
+    "epc-images::backup",
+    "epc-images::confirm",
+    "epc-images::delete",
+    "epc-images::export",
+    "epc-images::import",
+    "epc-images::run",
+    "epc-images::write",
+    "epc-manual",
+    "epc-manual::approve",
+    "epc-manual::backup",
+    "epc-manual::confirm",
+    "epc-manual::delete",
+    "epc-manual::export",
+    "epc-manual::import",
+    "epc-manual::run",
+    "epc-manual::write",
+    "epc-tn",
+    "epc-tn::approve",
+    "epc-tn::backup",
+    "epc-tn::confirm",
+    "epc-tn::delete",
+    "epc-tn::export",
+    "epc-tn::import",
+    "epc-tn::run",
+    "epc-tn::write"
+  ],
+  "actions": {
+    "backup": "完整数据库备份（定时任务）",
+    "write": "保存与其他写入",
+    "export": "导出",
+    "import": "导入",
+    "run": "运行计算",
+    "confirm": "确认",
+    "approve": "审批",
+    "delete": "删除"
+  }
+}

@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="tool-token" content="__TOKEN__">
+<title>电子备件手册 · 嘴欠叔叔搞备件 EPC</title>
+<link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/epc.css"><link rel="stylesheet" href="/epc-cart.css">
+</head>
+<body>
+<aside id="app-sidebar">
+  <div class="brand">▦ <b>嘴欠叔叔搞备件<br><small>EPC &amp; H5</small></b></div>
+  <button type="button" id="sidebar-toggle" class="sidebar-toggle" aria-controls="app-navigation" aria-expanded="true" title="收起左侧菜单"><span aria-hidden="true" class="sidebar-toggle-icon">‹</span><span class="sidebar-toggle-label">收起</span></button>
+  <nav id="app-navigation" aria-label="功能模块">
+    <div class="epc-menu"><details open><summary class="nav active" id="nav-epc"><span class="nav-icon" aria-hidden="true">▧</span>EPC</summary>
+      <div class="subnav">
+        <button class="nav" id="nav-epc-manual" data-page="epc-manual">电子备件手册</button>
+        <button class="nav" id="nav-epc-tn" data-page="epc-tn">技术通告维护</button>
+        <button class="nav" id="nav-epc-directory" data-page="epc-directory">结构维护</button>
+        <button class="nav" id="nav-epc-images" data-page="epc-images">图片维护</button>
+        <button class="nav" id="nav-epc-faults" data-page="epc-faults">故障代码维护</button>
+      </div>
+    </details></div>
+  </nav>
+</aside>
+<main id="epc-manual-page" class="epc-page" hidden>
+    <header><div><span class="eyebrow">FILE GENERATION</span><h1>电子备件手册</h1></div><button type="button" class="epc-cart-add" data-cart-open>购物车</button></header><p class="epc-cart-feedback" data-cart-feedback role="status"></p><p class="sub epc-snapshot-label" role="status">正在读取 EPC 来源同步状态…</p>
+    <section class="card manual-search-card">
+      <form id="manual-preview-form" class="manual-search-form">
+        <label class="field" for="manual-model">机型信息<input id="manual-model" name="model" required autocomplete="off" placeholder="输入机型描述"></label>
+        <label class="field" for="manual-description">模糊描述<input id="manual-description" name="description" autocomplete="off" placeholder="输入物料描述，需配合机型"></label>
+        <label class="field manual-code-field" for="manual-code">故障代码<input id="manual-code" name="code" autocomplete="off" placeholder="留空显示全部"></label>
+        <button class="primary" type="submit">预览</button>
+      </form>
+      <p id="manual-status" class="manual-status" role="status">输入机型信息后点击“预览”。</p>
+    </section>
+    <section id="manual-preview" class="manual-preview" hidden aria-label="电子备件手册预览">
+      <nav id="manual-tree" class="card manual-tree" aria-label="机型及备件目录"></nav>
+      <div class="manual-detail">
+        <div class="manual-content-row">
+        <section class="card manual-photo-card">
+          <div id="manual-photo" class="manual-photo" role="img" aria-label="照片预览"><span>暂无对应照片</span></div>
+          <div id="manual-intro" class="manual-intro"></div>
+        </section>
+        <section id="manual-notes" class="card manual-notes" hidden>
+          <details class="manual-note-box" open><summary>常见故障</summary><div id="manual-faults"><p>该机型暂无已维护故障。</p></div></details>
+          <details class="manual-note-box"><summary>维修注意事项</summary><p>待后续模块维护。</p></details>
+        </section>
+        </div>
+      </div>
+    </section>
+  </main><main id="epc-tn-page" class="epc-page" hidden>
+    <header><h1>技术通告维护</h1></header>
+    <section class="card">
+      <label>机型 <input id="tn-product" maxlength="200" required></label>
+      <button id="tn-query" type="button">查询</button>
+      <p id="tn-status" role="status"></p>
+      <ul id="tn-records"></ul>
+      <form id="tn-form">
+        <label>TN 编码 <input name="code" maxlength="200" required></label>
+        <label>标题 <input name="title" maxlength="200"></label>
+        <label>PDF <input name="pdf" type="file" accept="application/pdf,.pdf" required></label>
+        <button type="submit" value="create" data-role-action="write">新增</button>
+        <button type="submit" value="replace" data-role-action="write">替换</button>
+        <button type="button" id="tn-delete" data-role-action="delete">删除</button>
+      </form>
+    </section>
+  </main><main id="epc-directory-page" class="epc-page" hidden><header><h1>结构维护</h1></header><section class="card"><form id="directory-query-form" class="directory-search-form"><label class="field" for="directory-model">机器型号<input id="directory-model" placeholder="输入机器型号或名称，支持模糊查询" autocomplete="off"></label><button type="submit" class="primary" id="directory-edit">查找</button></form><div id="directory-editor-host"></div></section><section id="epc-content-editor" class="card"></section></main><main id="epc-images-page" class="epc-page" hidden>
+    <header><div><span class="eyebrow">EPC CONTENT</span><h1>图片维护</h1><p>维护整机、所属模块和物料照片。</p></div></header><p class="sub epc-snapshot-label" role="status">正在读取 EPC 来源同步状态…</p>
+    <div class="switch image-tabs" role="tablist" aria-label="图片维护方式">
+      <button id="image-tab-new" type="button" role="tab" aria-controls="image-panel-new" aria-selected="true" class="selected">新增维护</button>
+      <button id="image-tab-query" type="button" role="tab" aria-controls="image-panel-query" aria-selected="false">查询修改</button>
+    </div>
+    <p id="image-message" role="status" aria-live="polite"></p>
+    <section class="card" aria-label="Excel图片批量维护">
+      <div class="head"><h2>Excel 图片批量维护</h2><a class="outline" href="/api/epc/images/template" download="EPC图片上传模板.xlsx">下载三列模板</a></div>
+      <p class="sub">选择准确机型，填写“位置类型、位置名称或编码、图片”。类型填整机、节点或编码；同名节点使用完整目录路径，编码使用文本格式。图片插入第三列并锚定到对应行，文件名无需修改。同一节点多图可分行填写，按行序维护图1、图2，未列出的后续图片保留。物料照片为共用图片，更改会作用于使用该编码的所有机型。</p>
+      <div class="toolbar"><label>机型 <input id="image-excel-model" list="image-excel-models" autocomplete="off"></label><datalist id="image-excel-models"></datalist><label>Excel文件 <input id="image-excel-file" type="file" accept=".xlsx"></label><button id="image-excel-preview" type="button" class="outline">上传并预览</button><button id="image-excel-commit" type="button" class="primary" disabled>确认导入图片</button></div>
+      <p class="sub">单次最多200张、Excel最大20 MB、单图最大5 MB。请使用浮动图片（置于单元格上方），不支持图片链接或DISPIMG公式。预览不保存；确认后整批保存。有错误时请修正后重新上传。</p>
+      <p id="image-excel-status" role="status" aria-live="polite"></p><div id="image-excel-result" class="table-wrap"></div>
+    </section>
+    <section id="image-panel-new" class="card" role="tabpanel">
+      <p id="image-pending-count" class="image-pending-count"></p>
+      <form id="image-pending-form" class="toolbar">
+        <label class="field" for="image-pending-model">机型<input id="image-pending-model" autocomplete="off"></label>
+        <label class="field" for="image-pending-sku">物料编码<input id="image-pending-sku" autocomplete="off"></label>
+        <button type="submit" class="primary">查询</button><button id="image-pending-reset" type="button" class="outline">重置</button>
+        <button id="image-export" type="button" class="outline">下载查询清单</button>
+      </form>
+      <div class="toolbar"><label>批量导入图片 <input id="image-batch-files" type="file" multiple accept=".jpg,.jpeg,.png,.webp"></label><button id="image-batch-import" type="button" class="outline">导入待提交</button></div>
+      <p class="sub">图片文件名须为“物料编码.jpg/png/webp”，按当前查询结果匹配；单次最多200张，每张最多5 MB。重复、未匹配及格式错误会提示，导入后点击“确认提交”。整机及模块图片仍可逐行维护。</p>
+      <p id="image-staged-count" role="status"></p>
+      <div id="image-new-list"></div>
+      <div class="pager"><button id="image-pending-prev" type="button" class="outline">上一页</button><span id="image-pending-page"></span><button id="image-pending-next" type="button" class="outline">下一页</button></div>
+      <div class="actions"><button id="image-submit" class="primary" type="button">确认提交</button></div>
+    </section>
+    <section id="image-panel-query" class="card" role="tabpanel" hidden>
+      <form id="image-query-form" class="image-query-form">
+        <label class="field" for="image-query-sku">物料编码<input id="image-query-sku" autocomplete="off" required></label>
+        <button class="primary" type="submit">查询</button>
+      </form>
+      <div id="image-query-result"></div>
+    </section>
+  </main><main id="epc-faults-page" class="epc-page" hidden>
+    <header><div><span class="eyebrow">EPC CONTENT</span><h1>故障代码维护</h1></div></header><p class="sub epc-snapshot-label" role="status">正在读取 EPC 来源同步状态…</p>
+    <p id="fault-status" class="manual-status" role="status" aria-live="polite"></p>
+    <div class="fault-tabs" role="tablist" aria-label="故障代码维护页面">
+      <button id="fault-index-tab" class="selected" type="button" role="tab" aria-selected="true" aria-controls="fault-index-panel" data-fault-tab="index">故障索引</button>
+      <button id="fault-new-tab" type="button" role="tab" aria-selected="false" aria-controls="fault-new-panel" data-fault-tab="new">新增故障记录</button>
+      <button id="fault-edit-tab" type="button" role="tab" aria-selected="false" aria-controls="fault-edit-panel" data-fault-tab="edit">修改与删除</button>
+    </div>
+    <section id="fault-index-panel" class="card fault-search" role="tabpanel" aria-labelledby="fault-index-tab">
+      <form id="fault-search-form" class="fault-search-form"><input id="fault-query" aria-label="故障代码或现象" placeholder="输入故障代码或现象描述"><button class="primary">查询</button></form><div id="fault-results" hidden></div>
+    </section>
+    <section id="fault-new-panel" class="fault-entry" role="tabpanel" aria-labelledby="fault-new-tab" hidden>
+      <div id="fault-entry-host"><section class="card fault-editor"><h2 id="fault-form-title">新增故障记录</h2>
+        <form id="fault-form"><input id="fault-id" type="hidden">
+          <div class="fault-form-grid">
+            <label class="field" for="fault-product">适用机型<select id="fault-product"><option value="">请选择机型（留空表示通用记录）</option></select></label>
+            <label class="field" for="fault-codes">故障代码<input id="fault-codes" placeholder="多个代码可用逗号分隔"></label>
+            <label class="field fault-span" for="fault-symptom">故障现象<input id="fault-symptom" required placeholder="描述用户可观察到的现象"></label>
+            <label class="field" for="fault-module">故障模块<select id="fault-module" multiple size="5" disabled aria-describedby="fault-module-help"><option>请先选择机型</option></select><small id="fault-module-help" class="field-hint">按住 Ctrl（Mac 上按 Command）可多选。</small></label>
+            <label class="field" for="fault-materials">相关物料编码<select id="fault-materials" multiple size="5" disabled aria-describedby="fault-material-help"><option>请先选择机型</option></select><small id="fault-material-help" class="field-hint">物料随已选模块联动，可多选。</small></label>
+            <label class="field" for="fault-cause">可能原因<textarea id="fault-cause" rows="4"></textarea></label>
+            <label class="field" for="fault-checks">检查与处理<textarea id="fault-checks" rows="4"></textarea></label>
+          </div>
+          <div class="actions"><button class="primary" type="submit">保存故障记录</button><button id="fault-reset" type="button">清空</button><button id="fault-delete-current" class="danger" type="button" hidden>删除此记录</button></div>
+        </form>
+      </section></div>
+      <section class="card fault-batch"><div class="fault-batch-head"><div><h2>批量上传</h2><p>按 Excel 模板填写后上传 XLSX；多个模块或物料编码用“、”分隔。</p></div><a class="outline" href="/api/epc/faults/template" download="故障记录维护-模板.xlsx">下载 Excel 模板</a></div>
+        <div class="fault-batch-actions"><label class="field" for="fault-file">选择文件<input id="fault-file" type="file" accept=".xlsx"></label><button id="fault-preview" type="button">预览校验</button><button id="fault-import" class="primary" type="button" disabled>确认导入</button></div>
+        <p id="fault-batch-status" class="manual-status" role="status" aria-live="polite"></p><div id="fault-batch-results"></div>
+      </section>
+    </section>
+    <section id="fault-edit-panel" class="fault-entry" role="tabpanel" aria-labelledby="fault-edit-tab" hidden>
+      <section class="card fault-search"><form id="fault-edit-search-form" class="fault-search-form"><input id="fault-edit-query" aria-label="故障代码或现象" placeholder="输入故障代码或现象描述"><button class="primary">查询</button></form><div id="fault-edit-results" hidden></div></section>
+      <div id="fault-edit-host" hidden></div>
+    </section>
+  </main>
+<main id="no-available-pages" class="epc-page" hidden><section class="card"><p>当前角色暂无可访问的 EPC 页面。</p></section></main>
+<div id="toast" role="status"></div>
+<script src="/epc-shell.js"></script>
+<script src="/epc-images.js"></script>
+<script src="/epc-faults.js"></script>
+<script src="/epc-directory.js"></script>
+<script src="/epc-content.js"></script>
+<script src="/epc-tn.js"></script>
+<script src="/epc-cart.js"></script>
+<script src="/epc-manual.js"></script>
+</body></html>

@@ -1,0 +1,21 @@
+server:
+  address: 127.0.0.1
+  port: ${PLANNING_JAVA_PORT:8110}
+  error:
+    include-message: never
+spring:
+  datasource:
+    url: ${PLANNING_JAVA_DB_URL:}
+    username: ${PLANNING_JAVA_DB_USER:}
+    password: ${PLANNING_JAVA_DB_PASSWORD:}
+    hikari:
+      maximum-pool-size: 12
+      connection-timeout: 5000
+  web:
+    resources:
+      add-mappings: false
+planning:
+  roles-file: ${PLANNING_JAVA_ROLES_FILE:}
+  migrate: ${PLANNING_JAVA_MIGRATE:false}
+  restore-rocky: ${PLANNING_JAVA_RESTORE_ROCKY:false}
+  rocky-tn-dir: ${PLANNING_JAVA_ROCKY_TN_DIR:}

@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>人员登录日志</title>
+  <style>
+    body{font:16px "Microsoft YaHei","PingFang SC","Noto Sans SC",sans-serif;max-width:1100px;margin:32px auto;padding:0 20px;color:#464C58;background:#EAEFF4}
+    h1{color:#283C55} a{color:#146BA5}
+    nav,form{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin:0 0 16px}
+    section{box-sizing:border-box;margin:0 0 16px;padding:16px;border:1px solid #D5DEE8;border-radius:8px;background:#fff}
+    label{display:grid;gap:5px}
+    input,select,button{box-sizing:border-box;min-height:38px;padding:6px 10px;border:1px solid #B6C6D6;border-radius:6px;font:inherit;color:inherit;background:#fff}
+    button{color:#fff;background:#146BA5;border-color:#146BA5;cursor:pointer}
+    button:disabled{opacity:.6;cursor:default}
+    button.secondary{color:#146BA5;background:#fff}
+    table{width:100%;border-collapse:collapse}
+    th,td{text-align:left;padding:9px 8px;border-bottom:1px solid #EAEFF4;overflow-wrap:anywhere}
+    .note{color:#46586b;line-height:1.5}
+  /* Responsive independent account, audit and task pages. */
+html{box-sizing:border-box}*,*::before,*::after{box-sizing:inherit}
+body{width:100%;max-width:1200px;padding:20px;margin:0 auto;overflow-wrap:anywhere}
+nav,header,fieldset,.actions{flex-wrap:wrap;min-width:0;gap:10px}
+input,select,textarea{max-width:100%;min-width:0}
+.table-scroll,.responsive-table-scroll{width:100%;max-width:100%;overflow:auto;max-height:70dvh;overscroll-behavior:contain}
+.responsive-table-scroll table{min-width:560px}
+dialog{max-width:calc(100vw - 24px);max-height:90dvh;overflow:auto}
+@media(max-width:600px){body{padding:16px 12px}fieldset>label{width:100%}h1{font-size:24px}nav{display:flex}}
+</style>
+</head>
+<body>
+  <h1>人员登录日志</h1>
+  <nav><a href="/">返回工作台</a><a href="/roles">权限配置</a><a href="/roles/users">用户管理</a><a href="/roles/operation-log">操作日志</a></nav>
+  <p class="note">只显示本功能上线之后的登录、登录失败和退出。时间均为北京时间（Asia/Shanghai）。不记录密码。</p>
+  <p id="status" role="status"></p>
+  <section>
+    <form id="filters">
+      <label>账号或工号 <input name="q" maxlength="40" autocomplete="off"></label>
+      <label>结果 <select name="outcome"><option value="">全部</option><option value="success">成功</option><option value="failure">失败</option><option value="logout">退出</option></select></label>
+      <label>开始 <input name="from" placeholder="YYYY-MM-DD HH:MM:SS" autocomplete="off"></label>
+      <label>结束 <input name="to" placeholder="YYYY-MM-DD HH:MM:SS" autocomplete="off"></label>
+      <button type="submit">检索</button>
+      <button type="button" class="secondary" id="reset">清空</button>
+    </form>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th scope="col">时间</th><th scope="col">账号</th><th scope="col">工号</th><th scope="col">来源 IP</th><th scope="col">结果</th><th scope="col">说明</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <p id="empty" hidden>暂无记录</p>
+    <p>
+      <button type="button" class="secondary" id="prev">上一页</button>
+      <span id="pager"></span>
+      <button type="button" class="secondary" id="next">下一页</button>
+    </p>
+  </section>
+  <script>
+    const status = document.getElementById('status');
+    const rows = document.getElementById('rows');
+    const form = document.getElementById('filters');
+    let page = 1;
+    let pages = 1;
+    const cell = text => {
+      const item = document.createElement('td');
+      item.textContent = text || '';
+      return item;
+    };
+    async function load() {
+      const params = new URLSearchParams(new FormData(form));
+      params.set('page', String(page));
+      params.set('page_size', '20');
+      status.textContent = '';
+      const response = await fetch('/api/personnel-audit/logins?' + params.toString());
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || '查询失败');
+      rows.replaceChildren();
+      for (const row of result.rows) {
+        const line = document.createElement('tr');
+        line.append(cell(row.occurred_at), cell(row.account), cell(row.employee_no), cell(row.source_ip), cell(row.outcome_label), cell(row.summary));
+        rows.append(line);
+      }
+      document.getElementById('empty').hidden = result.total !== 0;
+      pages = Math.max(1, Math.ceil(result.total / result.page_size));
+      document.getElementById('pager').textContent = '第 ' + result.page + ' / ' + pages + ' 页，共 ' + result.total + ' 条';
+      document.getElementById('prev').disabled = result.page <= 1;
+      document.getElementById('next').disabled = result.page >= pages;
+    }
+    form.onsubmit = event => { event.preventDefault(); page = 1; load().catch(error => { status.textContent = error.message; }); };
+    document.getElementById('reset').onclick = () => { form.reset(); page = 1; load().catch(error => { status.textContent = error.message; }); };
+    document.getElementById('prev').onclick = () => { if (page > 1) { page -= 1; load().catch(error => { status.textContent = error.message; }); } };
+    document.getElementById('next').onclick = () => { if (page < pages) { page += 1; load().catch(error => { status.textContent = error.message; }); } };
+    load().catch(error => { status.textContent = error.message; });
+  </script>
+</body>
+</html>
